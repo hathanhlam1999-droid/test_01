@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V-Software | Quản lý & Đánh giá TTS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#EE0033',
+                            dark: '#0F172A',
+                            surface: '#F8FAFC'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    borderRadius: {
+                        '2xl': '1rem',
+                        '3xl': '1.5rem',
+                        '4xl': '2rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            background-color: #F8FAFC;
+            letter-spacing: -0.01em;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass-sidebar {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border-right: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .sidebar-item {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .sidebar-item.active {
+            background: #EE0033 !important;
+            color: white !important;
+            box-shadow: 0 10px 15px -3px rgba(238, 0, 51, 0.25);
+        }
+
+        .card-modern {
+            background: white;
+            border: 1px solid rgba(226, 232, 240, 0.7);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02), 0 20px 25px -5px rgba(0,0,0,0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card-modern:hover {
+            box-shadow: 0 25px 30px -5px rgba(0,0,0,0.04);
+            transform: translateY(-2px);
+        }
+
+        .status-pill {
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-pending-pm { background: #E0F2FE; color: #0369A1; }
+        .status-pending-gd { background: #FEF3C7; color: #92400E; }
+        .status-approved { background: #DCFCE7; color: #166534; }
+        
+        .task-done { color: #166534; background: #DCFCE7; }
+        .task-doing { color: #0369A1; background: #E0F2FE; }
+        .task-delay { color: #991B1B; background: #FEE2E2; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 10px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="antialiased text-slate-900">
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 glass-sidebar flex-shrink-0 flex flex-col z-50">
+            <div class="p-6">
+                <div class="flex items-center gap-3 px-2 mb-10">
+                    <div class="w-9 h-9 bg-brand-red rounded-xl flex items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight">V-Software</span>
+                </div>
+
+                <nav class="space-y-1">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-3 mb-4">Danh mục chính</div>
+                    
+                    <a onclick="switchTab('dashboard')" id="nav-dashboard" class="sidebar-item active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold">
+                        <i class="fas fa-home-alt w-5"></i> Dashboard
+                    </a>
+                    <a onclick="switchTab('interns')" id="nav-interns" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+                        <i class="fas fa-users w-5"></i> Quản lý TTS
+                    </a>
+                    <a onclick="switchTab('logs')" id="nav-logs" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+                        <i class="fas fa-clipboard-check w-5"></i> Phê duyệt Log
+                    </a>
+                    <a onclick="switchTab('projects')" id="nav-projects" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+                        <i class="fas fa-briefcase w-5"></i> Dự án
+                    </a>
+                </nav>
+            </div>
+
+            <div class="mt-auto p-6 border-t border-slate-100">
+                <div class="bg-slate-50 rounded-2xl p-4 flex items-center gap-3">
+                    <img src="https://ui-avatars.com/api/?name=Admin&background=EE0033&color=fff" class="w-10 h-10 rounded-full shadow-sm">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold truncate">Lê Văn A</p>
+                        <p class="text-[10px] text-slate-400 font-medium truncate">Manager Role</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- TOP BAR -->
+            <header class="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-8 shrink-0 z-40">
+                <div class="flex items-center gap-4">
+                    <h1 id="header-title" class="text-lg font-bold text-slate-800">Tổng quan Dashboard</h1>
+                    <div class="h-4 w-px bg-slate-200"></div>
+                    <p class="text-xs text-slate-400 font-medium" id="current-date">Hệ thống quản lý tích hợp</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <input type="text" placeholder="Tìm nhanh..." class="bg-slate-100 border-none rounded-full py-2 pl-10 pr-4 text-xs w-64 focus:ring-2 focus:ring-brand-red/20 outline-none transition-all">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
+                    </div>
+                    <button class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 relative">
+                        <i class="fas fa-bell text-slate-500"></i>
+                        <span class="absolute top-2 right-2 w-2 h-2 bg-brand-red rounded-full"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- VIEW CONTAINER -->
+            <div id="main-view" class="flex-1 overflow-y-auto p-8 space-y-8 animate-fade-in">
+                <!-- Content will be injected here by switchTab() -->
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: ADD INTERN -->
+    <div id="modal-intern" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-6">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="toggleModal('modal-intern', false)"></div>
+        <div class="bg-white w-full max-w-xl rounded-4xl shadow-2xl relative z-10 overflow-hidden">
+            <div class="p-8 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="text-xl font-bold">Thêm thông tin nhân sự</h3>
+                <button onclick="toggleModal('modal-intern', false)" class="text-slate-400 hover:text-slate-900"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <form id="internForm" class="p-8 grid grid-cols-1 md:grid-cols-2 gap-6" onsubmit="event.preventDefault(); saveIntern();">
+                <div class="md:col-span-2 space-y-1">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Họ và tên</label>
+                    <input type="text" id="in-name" required class="w-full bg-slate-50 border-none rounded-xl p-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-red/10">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Mã nhân viên</label>
+                    <input type="text" id="in-id" required class="w-full bg-slate-50 border-none rounded-xl p-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-red/10" placeholder="VS-xxxx">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Email</label>
+                    <input type="email" id="in-email" required class="w-full bg-slate-50 border-none rounded-xl p-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-red/10">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Dự án</label>
+                    <input type="text" id="in-project" required class="w-full bg-slate-50 border-none rounded-xl p-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-red/10">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Người hướng dẫn (PM)</label>
+                    <input type="text" id="in-pm" required class="w-full bg-slate-50 border-none rounded-xl p-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-red/10">
+                </div>
+                <button type="submit" class="hidden" id="submit-intern-btn"></button>
+            </form>
+            <div class="p-8 bg-slate-50 flex gap-4">
+                <button onclick="toggleModal('modal-intern', false)" class="flex-1 font-bold text-slate-500 hover:text-slate-700 transition-colors">Hủy</button>
+                <button onclick="document.getElementById('submit-intern-btn').click()" class="flex-1 bg-brand-red text-white py-3 rounded-xl font-bold shadow-lg shadow-brand-red/20 hover:bg-brand-red/90 transition-all">Lưu nhân sự</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: APPROVE LOG -->
+    <div id="modal-approve" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-6">
+        <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="toggleModal('modal-approve', false)"></div>
+        <div class="bg-white w-full max-w-4xl rounded-4xl shadow-2xl relative z-10 flex flex-col max-h-[90vh] overflow-hidden animate-fade-in">
+            <div class="p-8 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-slate-800" id="approve-title">Chi tiết Log công việc</h3>
+                <button onclick="toggleModal('modal-approve', false)" class="text-slate-400 hover:text-slate-800"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="p-8 overflow-y-auto space-y-6">
+                <div class="space-y-4">
+                    <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Bảng công việc chi tiết trong tháng</h4>
+                    <div id="task-list-detail" class="space-y-2">
+                        <!-- Tasks dynamically injected -->
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-6 bg-slate-50 rounded-2xl">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase mb-2">TTS Tự chấm & Nhận xét</p>
+                        <p class="text-2xl font-black text-slate-800 mb-2" id="approve-score">0.0</p>
+                        <p class="text-sm italic text-slate-600" id="approve-comment">"..."</p>
+                    </div>
+                    <div class="p-6 border border-brand-red/20 rounded-2xl bg-white shadow-sm">
+                        <p class="text-[10px] font-bold text-brand-red uppercase mb-2">Phần PM Phê duyệt & Chấm điểm</p>
+                        <div class="flex items-center gap-4 mb-4">
+                            <label class="text-xs font-bold text-slate-500">Điểm:</label>
+                            <input type="number" step="0.5" max="10" min="0" class="w-24 bg-slate-100 p-2 rounded-lg outline-none font-bold text-center border-none focus:ring-2 focus:ring-brand-red/20" value="8.0">
+                        </div>
+                        <textarea class="w-full bg-slate-100 p-3 rounded-xl text-xs h-24 outline-none border-none focus:ring-2 focus:ring-brand-red/20" placeholder="Nhập nhận xét của Quản lý..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="p-8 border-t bg-slate-50 flex gap-4">
+                <button onclick="toggleModal('modal-approve', false)" class="px-8 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-50">Hủy</button>
+                <div class="flex-1 flex gap-3">
+                    <button class="flex-1 border border-brand-red text-brand-red py-3 rounded-xl font-bold hover:bg-brand-red/5">Yêu cầu sửa</button>
+                    <button onclick="alert('Đã phê duyệt thành công!'); toggleModal('modal-approve', false);" class="flex-1 bg-brand-red text-white py-3 rounded-xl font-bold shadow-lg shadow-brand-red/20">Duyệt & Chuyển tiếp</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU TRUNG TÂM (DATA CENTRAL) ---
+        let interns = [
+            { id: "VS-102", name: "Nguyễn Công Thành", project: "BCCS 3.0", pm: "Lê Minh Tâm", email: "thanhnc@viettel.com.vn", status: "Hoạt động" },
+            { id: "VS-105", name: "Phạm Hà Phương", project: "Viettel Money", pm: "Trần Văn Bình", email: "phuongph@viettel.com.vn", status: "Thử việc" },
+            { id: "VS-109", name: "Lê Anh Tuấn", project: "AI Assistant", pm: "Nguyễn Thị Thu", email: "tuanla@viettel.com.vn", status: "Hoạt động" }
+        ];
+
+        let logs = [
+            { 
+                id: "L001", internId: "VS-102", name: "Nguyễn Công Thành", selfScore: 8.5, status: "PENDING_PM",
+                comment: "Hoàn thành sprint 22, hỗ trợ team fix bug giao diện Mobile gấp.",
+                tasks: [
+                    { title: "Thiết kế UI Module Kho", status: "DONE" },
+                    { title: "Fix bug hiển thị iPad", status: "DONE" },
+                    { title: "Viết Unit Test cho Auth Service", status: "DOING" }
+                ]
+            },
+            { 
+                id: "L002", internId: "VS-105", name: "Phạm Hà Phương", selfScore: 9.0, status: "PENDING_GD",
+                comment: "Đã tối ưu được SQL query giúp app load nhanh hơn 30%.",
+                tasks: [
+                    { title: "Refactor code Payment", status: "DONE" },
+                    { title: "Optimize Queries Database", status: "DONE" },
+                    { title: "Training cho thành viên mới", status: "DONE" }
+                ]
+            },
+            { 
+                id: "L003", internId: "VS-109", name: "Lê Anh Tuấn", selfScore: 7.5, status: "PENDING_PM",
+                comment: "Đang nghiên cứu tích hợp Chatbot AI.",
+                tasks: [
+                    { title: "Research OpenAI API", status: "DONE" },
+                    { title: "Build Prototype Chat", status: "DOING" },
+                    { title: "Documentation", status: "DELAY" }
+                ]
+            }
+        ];
+
+        // --- ĐIỀU HƯỚNG & HIỂN THỊ (ROUTING & VIEW RENDERING) ---
+        function switchTab(tabId) {
+            // Cập nhật trạng thái Sidebar
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active', 'font-semibold'));
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if(activeNav) activeNav.classList.add('active', 'font-semibold');
+
+            // Cập nhật tiêu đề Header
+            const titles = { 
+                dashboard: 'Tổng quan Dashboard', 
+                interns: 'Quản lý Thực tập sinh', 
+                logs: 'Phê duyệt Log công việc',
+                projects: 'Quản lý Dự án'
+            };
+            document.getElementById('header-title').innerText = titles[tabId];
+
+            renderView(tabId);
+        }
+
+        function renderView(tabId) {
+            const container = document.getElementById('main-view');
+            container.innerHTML = ''; // Xóa view hiện tại
+
+            if(tabId === 'dashboard') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 animate-fade-in">
+                        <div class="card-modern p-6 rounded-3xl">
+                            <div class="flex justify-between mb-4">
+                                <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center"><i class="fas fa-users"></i></div>
+                                <span class="text-[10px] font-bold text-green-500">+12%</span>
+                            </div>
+                            <p class="text-slate-400 text-xs font-semibold">Tổng thực tập sinh</p>
+                            <h3 class="text-2xl font-extrabold text-slate-800">${interns.length.toString().padStart(2, '0')}</h3>
+                        </div>
+                        <div class="card-modern p-6 rounded-3xl">
+                            <div class="flex justify-between mb-4">
+                                <div class="w-10 h-10 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center"><i class="fas fa-hourglass-half"></i></div>
+                                <span class="text-[10px] font-bold text-orange-400">Mới</span>
+                            </div>
+                            <p class="text-slate-400 text-xs font-semibold">Log chờ phê duyệt</p>
+                            <h3 class="text-2xl font-extrabold text-slate-800">${logs.filter(l => l.status === 'PENDING_PM').length.toString().padStart(2, '0')}</h3>
+                        </div>
+                        <div class="card-modern p-6 rounded-3xl">
+                            <div class="flex justify-between mb-4">
+                                <div class="w-10 h-10 bg-brand-red/10 text-brand-red rounded-xl flex items-center justify-center"><i class="fas fa-project-diagram"></i></div>
+                            </div>
+                            <p class="text-slate-400 text-xs font-semibold">Dự án đang chạy</p>
+                            <h3 class="text-2xl font-extrabold text-slate-800">18</h3>
+                        </div>
+                        <div class="card-modern p-6 rounded-3xl bg-slate-900 border-none text-white">
+                            <div class="flex justify-between mb-4">
+                                <div class="w-10 h-10 bg-white/10 text-white rounded-xl flex items-center justify-center"><i class="fas fa-check-double"></i></div>
+                            </div>
+                            <p class="text-slate-300 text-xs font-semibold">Hoàn thành tháng</p>
+                            <h3 class="text-2xl font-extrabold text-white">12</h3>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fade-in" style="animation-delay: 0.1s">
+                        <div class="lg:col-span-2 card-modern p-8 rounded-3xl">
+                            <div class="flex items-center justify-between mb-8">
+                                <h2 class="font-bold text-slate-800">Tiến độ dự án trọng điểm</h2>
+                                <button class="text-xs font-bold text-brand-red">Xem tất cả <i class="fas fa-chevron-right ml-1"></i></button>
+                            </div>
+                            <div class="space-y-8">
+                                ${['BCCS 3.0', 'Viettel Money', 'AI Assistant', 'My Viettel'].map((p, i) => `
+                                    <div class="space-y-3">
+                                        <div class="flex justify-between items-end">
+                                            <div>
+                                                <p class="text-sm font-bold text-slate-800">${p}</p>
+                                                <p class="text-[10px] text-slate-400 font-medium">Cập nhật bởi PM Lê Minh Tâm</p>
+                                            </div>
+                                            <span class="text-sm font-black text-brand-red">${95 - i*15}%</span>
+                                        </div>
+                                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full bg-brand-red transition-all duration-1000" style="width: ${95 - i*15}%"></div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-8">
+                            <div class="card-modern p-8 rounded-3xl bg-brand-red text-white border-none relative overflow-hidden flex flex-col justify-between h-full min-h-[300px]">
+                                <div class="relative z-10">
+                                    <i class="fas fa-bullhorn text-2xl mb-4 text-white/80"></i>
+                                    <h3 class="font-bold text-xl leading-tight">Thông báo quan trọng tháng 04</h3>
+                                    <p class="text-sm opacity-80 mt-4 leading-relaxed">Hạn cuối chốt log công việc là ngày 05 hàng tháng. Vui lòng nhắc nhở TTS hoàn thiện đúng hạn.</p>
+                                </div>
+                                <div class="relative z-10 mt-8">
+                                    <button class="w-full bg-white/20 hover:bg-white/30 py-3 rounded-xl text-xs font-bold transition-all">Gửi nhắc nhở (Zalo/Email)</button>
+                                </div>
+                                <i class="fas fa-shield-alt absolute -bottom-10 -right-10 text-[180px] opacity-10 rotate-12"></i>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if(tabId === 'interns') {
+                container.innerHTML = `
+                    <div class="card-modern rounded-3xl overflow-hidden animate-fade-in">
+                        <div class="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-white">
+                            <div>
+                                <h2 class="font-bold text-slate-800 text-lg">Danh sách nhân sự dự án</h2>
+                                <p class="text-[10px] text-slate-400 font-medium uppercase tracking-widest mt-1">Quản lý thực tập sinh & CTV</p>
+                            </div>
+                            <div class="flex gap-3">
+                                <button class="p-2.5 px-4 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold border border-slate-100"><i class="fas fa-download mr-2"></i> Xuất Excel</button>
+                                <button onclick="toggleModal('modal-intern', true)" class="bg-brand-red text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-brand-red/20 hover:scale-[1.02] transition-all"><i class="fas fa-plus mr-2"></i>Thêm TTS mới</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                    <tr>
+                                        <th class="px-8 py-5">Nhân sự</th>
+                                        <th class="px-8 py-5">Dự án hiện tại</th>
+                                        <th class="px-8 py-5">Quản lý trực tiếp (PM)</th>
+                                        <th class="px-8 py-5 text-center">Trạng thái</th>
+                                        <th class="px-8 py-5 text-right">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${interns.map(i => `
+                                        <tr class="hover:bg-slate-50/80 transition-colors group">
+                                            <td class="px-8 py-5">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center font-bold text-slate-500 text-xs shadow-sm">${i.name.split(' ').pop()[0]}</div>
+                                                    <div>
+                                                        <p class="font-bold text-slate-800">${i.name}</p>
+                                                        <p class="text-[10px] text-slate-400 font-medium">${i.id} • ${i.email}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-8 py-5 font-semibold text-slate-600">${i.project}</td>
+                                            <td class="px-8 py-5 font-semibold text-slate-600">${i.pm}</td>
+                                            <td class="px-8 py-5 text-center">
+                                                <span class="status-pill inline-block ${i.status === 'Hoạt động' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}">
+                                                    ${i.status}
+                                                </span>
+                                            </td>
+                                            <td class="px-8 py-5 text-right">
+                                                <button class="w-8 h-8 rounded-lg hover:bg-white hover:shadow-sm text-slate-300 hover:text-slate-600 transition-all">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else if(tabId === 'logs') {
+                container.innerHTML = `
+                    <div class="card-modern rounded-3xl overflow-hidden animate-fade-in">
+                        <div class="px-8 py-6 border-b flex justify-between items-center bg-white">
+                            <div>
+                                <h2 class="font-bold text-slate-800 text-lg">Phê duyệt Log tháng 04/2024</h2>
+                                <p class="text-[10px] text-slate-400 font-medium uppercase tracking-widest mt-1">Dành cho Quản lý dự án & Giám đốc trung tâm</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <span class="px-3 py-1 bg-blue-50 text-blue-600 text-[10px] font-bold rounded-lg border border-blue-100">Của tôi: 08</span>
+                                <span class="px-3 py-1 bg-slate-50 text-slate-400 text-[10px] font-bold rounded-lg border border-slate-100">Đã duyệt: 152</span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                    <tr>
+                                        <th class="px-8 py-5">Thực tập sinh</th>
+                                        <th class="px-8 py-5">Tiến độ công việc</th>
+                                        <th class="px-8 py-5">Tự đánh giá</th>
+                                        <th class="px-8 py-5 text-center">Luồng phê duyệt</th>
+                                        <th class="px-8 py-5 text-right">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${logs.map(l => `
+                                        <tr class="hover:bg-slate-50/80 transition-colors">
+                                            <td class="px-8 py-5">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-8 h-8 bg-brand-red/5 text-brand-red rounded-lg flex items-center justify-center font-black text-[10px]">${l.internId.split('-')[1]}</div>
+                                                    <p class="font-bold text-slate-800">${l.name}</p>
+                                                </div>
+                                            </td>
+                                            <td class="px-8 py-5">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                        <div class="h-full bg-blue-500" style="width: ${(l.tasks.filter(t=>t.status==='DONE').length/l.tasks.length)*100}%"></div>
+                                                    </div>
+                                                    <span class="text-[10px] font-bold text-slate-400">${l.tasks.filter(t=>t.status==='DONE').length}/${l.tasks.length} tasks</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-8 py-5">
+                                                <div class="flex items-baseline gap-1">
+                                                    <span class="font-black text-slate-800 text-lg">${l.selfScore}</span>
+                                                    <span class="text-[10px] text-slate-400 font-bold">/10</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-8 py-5 text-center">
+                                                <span class="status-pill inline-block ${l.status === 'PENDING_PM' ? 'status-pending-pm' : 'status-pending-gd'}">
+                                                    ${l.status === 'PENDING_PM' ? 'Chờ PM Duyệt' : 'Chờ GĐTT Duyệt'}
+                                                </span>
+                                            </td>
+                                            <td class="px-8 py-5 text-right">
+                                                <button onclick="openLogDetail('${l.id}')" class="bg-brand-red text-white px-5 py-2 rounded-xl text-[10px] font-bold shadow-lg shadow-brand-red/10 hover:bg-brand-red/90 transition-all">Chi tiết & Duyệt</button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else if(tabId === 'projects') {
+                container.innerHTML = `
+                    <div class="flex items-center justify-center h-64 card-modern rounded-3xl border-dashed">
+                        <div class="text-center">
+                            <i class="fas fa-tools text-3xl text-slate-300 mb-3"></i>
+                            <p class="text-slate-400 font-bold">Tính năng Quản lý Dự án đang được cập nhật...</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- HÀNH ĐỘNG & TIỆN ÍCH (ACTIONS & HELPERS) ---
+        function toggleModal(id, show) {
+            const modal = document.getElementById(id);
+            modal.classList.toggle('hidden', !show);
+            if(show && id === 'internForm') document.getElementById('internForm').reset();
+        }
+
+        function saveIntern() {
+            const name = document.getElementById('in-name').value;
+            const id = document.getElementById('in-id').value;
+            const project = document.getElementById('in-project').value;
+            const pm = document.getElementById('in-pm').value;
+            const email = document.getElementById('in-email').value;
+
+            if(!name || !id) return;
+
+            interns.unshift({ id, name, project, pm, email, status: "Hoạt động" });
+            toggleModal('modal-intern', false);
+            renderView('interns');
+        }
+
+        function openLogDetail(logId) {
+            const log = logs.find(l => l.id === logId);
+            if(!log) return;
+
+            document.getElementById('approve-title').innerText = `Phê duyệt Log: ${log.name} (${log.internId})`;
+            document.getElementById('approve-score').innerText = log.selfScore.toFixed(1);
+            document.getElementById('approve-comment').innerText = `"${log.comment}"`;
+            
+            const taskContainer = document.getElementById('task-list-detail');
+            taskContainer.innerHTML = log.tasks.map(t => `
+                <div class="flex justify-between items-center p-4 bg-slate-50 rounded-2xl border border-slate-100 hover:border-slate-200 transition-all">
+                    <div class="flex items-center gap-3">
+                        <i class="fas ${t.status === 'DONE' ? 'fa-check-circle text-green-500' : (t.status === 'DOING' ? 'fa-spinner fa-spin text-blue-500' : 'fa-exclamation-circle text-red-500')}"></i>
+                        <span class="text-sm font-bold text-slate-700">${t.title}</span>
+                    </div>
+                    <span class="text-[9px] font-black px-2.5 py-1 rounded-lg uppercase tracking-widest ${t.status === 'DONE' ? 'task-done' : (t.status === 'DOING' ? 'task-doing' : 'task-delay')}">
+                        ${t.status === 'DONE' ? 'Hoàn thành' : (t.status === 'DOING' ? 'Đang xử lý' : 'Bị chậm')}
+                    </span>
+                </div>
+            `).join('');
+
+            toggleModal('modal-approve', true);
+        }
+
+        // --- KHỞI TẠO (INITIALIZATION) ---
+        window.onload = () => {
+            // Cập nhật ngày tháng hiện tại ở Top Bar
+            const now = new Date();
+            const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+            document.getElementById('current-date').innerText = `${days[now.getDay()]}, ngày ${now.getDate()} tháng ${now.getMonth() + 1}, ${now.getFullYear()}`;
+            
+            // Khởi động tại tab Dashboard
+            switchTab('dashboard');
+        };
+    </script>
+</body>
+</html>
